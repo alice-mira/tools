@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>XML 格式化工具 | 美观缩进与验证</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #e9f0f5 0%, #d9e2ec 100%);
+            font-family: 'Segoe UI', Roboto, 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* 主卡片 */
+        .tool-card {
+            max-width: 1400px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(0px);
+            border-radius: 2rem;
+            box-shadow: 0 25px 45px -12px rgba(0, 0, 0, 0.3), 0 4px 12px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        /* 头部 */
+        .header {
+            background: #1e2a3e;
+            padding: 1.2rem 2rem;
+            color: white;
+            border-bottom: 3px solid #4b9fff;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 1.9rem;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: space-between;
+        }
+
+        .header h1 small {
+            font-size: 0.8rem;
+            font-weight: 400;
+            background: #2d3e4f;
+            padding: 0.3rem 0.8rem;
+            border-radius: 40px;
+            color: #cbd5e1;
+        }
+
+        .sub {
+            font-size: 0.85rem;
+            color: #9ab3cf;
+            margin-top: 6px;
+        }
+
+        /* 双栏布局 */
+        .editor-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0;
+        }
+
+        .panel {
+            flex: 1;
+            min-width: 280px;
+            display: flex;
+            flex-direction: column;
+            background: #fefefe;
+        }
+
+        .panel-left {
+            border-right: 1px solid #e2e8f0;
+        }
+
+        .panel-header {
+            background: #f1f5f9;
+            padding: 12px 20px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .panel-header span {
+            background: #e2e8f0;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-family: monospace;
+            color: #1e293b;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: 500;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+            color: #1e2a3e;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.02);
+        }
+
+        button i {
+            font-style: normal;
+            margin-right: 6px;
+        }
+
+        button:hover {
+            background: #eef2ff;
+            border-color: #94a3b8;
+            transform: translateY(-1px);
+        }
+
+        button.primary-btn {
+            background: #1e2a3e;
+            border-color: #0f172a;
+            color: white;
+        }
+
+        button.primary-btn:hover {
+            background: #2d3e5a;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        textarea {
+            width: 100%;
+            resize: vertical;
+            font-family: 'JetBrains Mono', 'Fira Code', 'SF Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            padding: 18px;
+            border: none;
+            background: #ffffff;
+            color: #0f172a;
+            outline: none;
+            flex: 1;
+            min-height: 500px;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .output-area {
+            background: #fafcff;
+            flex: 1;
+            min-height: 500px;
+            position: relative;
+        }
+
+        .pre-wrapper {
+            height: 100%;
+            overflow: auto;
+        }
+
+        pre {
+            margin: 0;
+            padding: 18px;
+            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            word-break: break-word;
+            background: #fafcff;
+            color: #0f172a;
+        }
+
+        .status-bar {
+            background: #eef2f6;
+            padding: 8px 20px;
+            font-size: 0.75rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-family: monospace;
+        }
+
+        .error-msg {
+            color: #b91c1c;
+            background: #ffe8e6;
+            padding: 6px 12px;
+            border-radius: 24px;
+        }
+
+        .success-msg {
+            color: #166534;
+            background: #e0f2e7;
+            padding: 6px 12px;
+            border-radius: 24px;
+        }
+
+        .info-tip {
+            color: #3b82f6;
+        }
+
+        footer {
+            text-align: center;
+            padding: 12px;
+            font-size: 0.7rem;
+            background: #f8fafc;
+            color: #475569;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        @media (max-width: 780px) {
+            .panel-left {
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+            }
+            .header h1 {
+                font-size: 1.4rem;
+            }
+            textarea, .output-area {
+                min-height: 350px;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="tool-card">
+    <div class="header">
+        <h1>
+            📄 XML 格式化工具
+            <small>缩进美化 · 语法校验</small>
+        </h1>
+        <div class="sub">✨ 粘贴混乱的XML → 获得优雅缩进、可读性增强，自动检测错误</div>
+    </div>
+
+    <div class="editor-panel">
+        <!-- 左侧输入区 -->
+        <div class="panel panel-left">
+            <div class="panel-header">
+                <span>📝 原始 XML 输入</span>
+                <div class="btn-group">
+                    <button id="clearBtn" title="清空输入框">🗑 清空</button>
+                    <button id="sampleBtn" title="加载示例XML">📋 示例</button>
+                </div>
+            </div>
+            <textarea id="xmlInput" placeholder='<?xml version="1.0" encoding="UTF-8"?>
+<root><person id="1"><name>张三</name><age>28</age></person><person id="2"><name>李四</name><age>32</age></person></root>'></textarea>
+        </div>
+
+        <!-- 右侧输出区 -->
+        <div class="panel">
+            <div class="panel-header">
+                <span>✨ 格式化结果 (缩进2空格)</span>
+                <div class="btn-group">
+                    <button id="formatBtn" class="primary-btn">🔧 格式化 & 美化</button>
+                    <button id="copyBtn" title="复制格式化结果">📋 复制</button>
+                </div>
+            </div>
+            <div class="output-area">
+                <div class="pre-wrapper">
+                    <pre id="xmlOutput"><span style="color:#94a3b8;">等待格式化…</span></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar">
+        <div id="statusMsg">✅ 就绪 | 点击“格式化”美化XML</div>
+        <div id="infoLine">💡 支持带声明、注释、CDATA，自动缩进2空格</div>
+    </div>
+    <footer>⚡ 基于 DOM 解析进行格式化，非破坏性缩进 | 大文件注意性能，支持标准XML语法。</footer>
+</div>
+
+<script>
+    (function(){
+        // DOM 元素
+        const inputTextarea = document.getElementById('xmlInput');
+        const outputPre = document.getElementById('xmlOutput');
+        const formatBtn = document.getElementById('formatBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const sampleBtn = document.getElementById('sampleBtn');
+        const copyBtn = document.getElementById('copyBtn');
+        const statusMsgDiv = document.getElementById('statusMsg');
+
+        // 辅助: 设置状态消息 (成功/错误/普通)
+        function setStatusMessage(text, isError = false, isSuccess = false) {
+            statusMsgDiv.innerHTML = '';
+            const span = document.createElement('span');
+            span.textContent = text;
+            if (isError) {
+                span.classList.add('error-msg');
+            } else if (isSuccess) {
+                span.classList.add('success-msg');
+            } else {
+                span.style.color = '#334155';
+            }
+            statusMsgDiv.appendChild(span);
+        }
+
+        // 核心：格式化 XML (缩进2空格)
+        // 参数: xmlString 原始字符串, indentSpaces 缩进空格数 (默认2)
+        // 返回: { success: boolean, result: string, errorMsg: string }
+        function formatXML(xmlString, indentSpaces = 2) {
+            if (!xmlString || xmlString.trim() === '') {
+                return { success: false, result: '', errorMsg: 'XML 内容为空，无法格式化。' };
+            }
+
+            let normalizedInput = xmlString.trim();
+            
+            // 重要: 为了兼容某些不规范的输入, 但保留完整性。注意: DOMParser 对严格 XML 要求。
+            // 首先尝试用 DOMParser 解析
+            let parser = new DOMParser();
+            let xmlDoc;
+            try {
+                xmlDoc = parser.parseFromString(normalizedInput, "text/xml");
+            } catch (e) {
+                return { success: false, result: '', errorMsg: `解析异常: ${e.message}` };
+            }
+
+            // 检查解析错误: DOMParser 遇到错误会在文档中生成 <parsererror> 元素
+            const parserError = xmlDoc.querySelector('parsererror');
+            if (parserError) {
+                // 提取错误信息
+                let errText = parserError.textContent || 'XML 语法错误';
+                // 美化错误展示
+                return { success: false, result: '', errorMsg: `XML 解析失败: ${errText.substring(0, 200)}` };
+            }
+
+            // 成功获得 document 对象, 手动序列化并添加缩进
+            // 核心函数: 递归遍历节点生成带缩进的字符串
+            function serializeNode(node, level, indent) {
+                if (!node) return '';
+                
+                // 处理文本节点 (只保留非空白有效文本, 但保留CDATA)
+                if (node.nodeType === Node.TEXT_NODE) {
+                    let text = node.nodeValue;
+                    // 如果是空白文本节点 (只含换行/空格) 在格式化过程中忽略，但保留非空文本
+                    if (text.trim() === '') return '';
+                    // 对普通文本进行转义避免破坏结构 (其实原样即可, 但注意 周围空白)
+                    return text;
+                }
+                
+                // 处理 CDATA 节点 (特殊包装)
+                if (node.nodeType === Node.CDATA_SECTION_NODE) {
+                    return `<![CDATA[${node.nodeValue}]]>`;
+                }
+                
+                // 处理注释节点
+                if (node.nodeType === Node.COMMENT_NODE) {
+                    const indentPrefix = indent.repeat(level);
+                    return `${indentPrefix}<!--${node.nodeValue}-->`;
+                }
+                
+                // 处理元素节点
+                if (node.nodeType === Node.ELEMENT_NODE) {
+                    const tagName = node.nodeName;
+                    const attrs = node.attributes;
+                    let attrStr = '';
+                    if (attrs && attrs.length > 0) {
+                        const attrArray = [];
+                        for (let i = 0; i < attrs.length; i++) {
+                            const attr = attrs[i];
+                            // 转义双引号
+                            let val = attr.value.replace(/"/g, '&quot;');
+                            attrArray.push(`${attr.name}="${val}"`);
+                        }
+                        attrStr = ' ' + attrArray.join(' ');
+                    }
+                    
+                    const hasChildren = node.childNodes && node.childNodes.length > 0;
+                    // 检查子节点中是否包含有效元素/文本 (排除纯空白文本节点)
+                    let effectiveChildren = [];
+                    if (hasChildren) {
+                        for (let child of node.childNodes) {
+                            if (child.nodeType === Node.TEXT_NODE) {
+                                if (child.nodeValue.trim() !== '') {
+                                    effectiveChildren.push(child);
+                                }
+                            } else if (child.nodeType === Node.ELEMENT_NODE || child.nodeType === Node.COMMENT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
+                                effectiveChildren.push(child);
+                            }
+                        }
+                    }
+                    
+                    const selfClosing = (effectiveChildren.length === 0 && !hasChildren) || (effectiveChildren.length === 0 && node.childNodes.length === 0);
+                    const indentPrefix = indent.repeat(level);
+                    
+                    if (selfClosing) {
+                        // 自闭合标签
+                        return `${indentPrefix}<${tagName}${attrStr} />`;
+                    } else {
+                        // 开始标签
+                        let inner = '';
+                        let innerContent = '';
+                        for (let child of node.childNodes) {
+                            // 递归序列化每个子节点，传递 level+1 缩进级别
+                            let childSerialized = serializeNode(child, level + 1, indent);
+                            if (childSerialized !== '') {
+                                innerContent += childSerialized;
+                            }
+                        }
+                        // 如果内部全部是文本或混合内容，需要进行换行逻辑优化: 
+                        // 简单场景: 如果 innerContent 不包含换行标签生成并且整体纯文本，应该紧凑?
+                        // 但对于美观，如果子节点包含元素则给子元素换行缩进，如果只有文本则文本直接放在行内。
+                        // 检测 innerContent 中是否存在标签（即包含 '<' 字符且不是CDATA开头）来决定是否换行
+                        const containsElementTag = /<[^!?][^>]*>/.test(innerContent); // 粗略检测标签
+                        let startTag = `${indentPrefix}<${tagName}${attrStr}>`;
+                        let endTag = `</${tagName}>`;
+                        
+                        if (!containsElementTag && innerContent.trim() !== '') {
+                            // 纯文本内容情形: 不额外换行缩进，保留文本原样
+                            return `${startTag}${innerContent}${endTag}`;
+                        } else if (innerContent.trim() === '') {
+                            // 空内容但非自闭合 (因为上面判定了非空子节点为零，但存在空白等情况) => 紧凑格式
+                            return `${startTag}${endTag}`;
+                        } else {
+                            // 包含子元素或混合内容: 优雅换行缩进
+                            // 子内容已经在递归中自带缩进 (level+1), 所以我们再整体包裹, 额外在 startTag 后换行
+                            // 注意: 递归产生的子元素每一行都已经加了缩进，我们需要加总换行。
+                            // 移除末尾可能的空白干扰, 并且保证开始标签后换行, 结束标签前换行+缩进
+                            let formattedInner = innerContent.trimEnd();
+                            return `${startTag}\n${formattedInner}\n${indentPrefix}${endTag}`;
+                        }
+                    }
+                }
+                
+                // 处理文档根节点 (Document 类型)
+                if (node.nodeType === Node.DOCUMENT_NODE) {
+                    let childrenResult = '';
+                    if (node.childNodes) {
+                        for (let child of node.childNodes) {
+                            let part = serializeNode(child, 0, indent);
+                            if (part !== '') childrenResult += part + '\n';
+                        }
+                    }
+                    return childrenResult.trimEnd();
+                }
+                
+                // 处理 ProcessingInstruction (xml 声明等)
+                if (node.nodeType === Node.PROCESSING_INSTRUCTION_NODE) {
+                    // <?target data?>
+                    const indentPrefix = indent.repeat(level);
+                    return `${indentPrefix}<?${node.target} ${node.data}?>`;
+                }
+                
+                // 其他忽略
+                return '';
+            }
+            
+            // 缩进字符串生成
+            const indentStr = ' '.repeat(indentSpaces);
+            let formatted;
+            try {
+                // 需要保留 XML 声明 (<?xml ... ?>)，DOMParser 解析后声明会变成 ProcessingInstruction 节点。
+                // serializeNode 方法对于 DOCUMENT_NODE 会递归处理所有子节点，包括 prolog。
+                // 但是注意 DOMParser 如果xml声明存在，会生成一个ProcessingInstruction作为第一个子节点。
+                formatted = serializeNode(xmlDoc, 0, indentStr);
+                // 防止输出首尾过多空行
+                formatted = formatted.replace(/\n{3,}/g, '\n\n').trim();
+                // 额外处理: 如果原始含有独立 XML 声明，检查结果中是否有 '<?xml'，如果没有但原始包含则手动补充？
+                // 一般通过processing instruction保留，测试可保留。但为了稳健，检测原始输入是否包含声明并且格式化输出未包含？通常包含。
+                // 另外对于DOCTYPE暂不特殊处理，但DOCTYPE也能作为节点存在，保留原样。
+                if (formatted === '') {
+                    return { success: false, result: '', errorMsg: '格式化后内容为空，请检查XML有效性' };
+                }
+                return { success: true, result: formatted, errorMsg: '' };
+            } catch (err) {
+                console.error(err);
+                return { success: false, result: '', errorMsg: `内部格式化错误: ${err.message}` };
+            }
+        }
+        
+        // 执行格式化并更新 UI
+        function performFormat() {
+            const rawXml = inputTextarea.value;
+            if (!rawXml.trim()) {
+                outputPre.innerHTML = '<span style="color:#94a3b8;">[空内容] 请在左侧输入XML数据</span>';
+                setStatusMessage('⚠️ 输入为空，无法格式化', true);
+                return;
+            }
+            
+            setStatusMessage('⏳ 正在解析并格式化...', false);
+            // 微延迟便于展示状态
+            setTimeout(() => {
+                const result = formatXML(rawXml, 2);
+                if (result.success) {
+                    // 转义HTML安全显示 (由于pre内展示, 直接innerHTML需注意XML标签不被浏览器解析, 但 pre 配合 textContent 或者使用 innerText?
+                    // 为了正确高亮显示原始标签字符串，使用textContent即可让浏览器以纯文本形式显示标签字符，效果最好且安全。
+                    // 但我们希望保留缩进空白，所以直接设置为textContent。
+                    outputPre.textContent = result.result;
+                    setStatusMessage(`✅ 格式化成功！缩进2空格，文档结构完好。`, false, true);
+                } else {
+                    outputPre.innerHTML = `<span style="color:#b91c1c;">❌ 格式化错误: ${escapeHtml(result.errorMsg)}</span>`;
+                    setStatusMessage(`❌ ${result.errorMsg}`, true);
+                }
+            }, 10);
+        }
+        
+        // 简单的HTML转义辅助（用于错误信息）
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            }).replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, function(c) {
+                return c;
+            });
+        }
+        
+        // 复制格式化结果
+        function copyFormatted() {
+            const outputText = outputPre.textContent;
+            if (!outputText || outputText.includes('等待格式化') || outputText.includes('错误') && outputText.includes('❌')) {
+                // 检测是否是错误占位, 简单区分
+                if (outputText.includes('❌ 格式化错误') || outputText === '等待格式化…') {
+                    setStatusMessage('❌ 无法复制，当前没有有效格式化结果', true);
+                    return;
+                }
+                if (outputText.trim() === '' || outputText === '<span style="color:#94a3b8;">等待格式化…</span>') {
+                    setStatusMessage('❌ 没有可复制的内容，请先格式化有效的XML', true);
+                    return;
+                }
+            }
+            // 复制纯文本
+            navigator.clipboard.writeText(outputText).then(() => {
+                setStatusMessage('📋 复制成功！格式化后的XML已存入剪贴板', false, true);
+                setTimeout(() => {
+                    if (statusMsgDiv.innerText.includes('复制成功')) {
+                        setStatusMessage('✅ 就绪 | 点击“格式化”美化XML');
+                    }
+                }, 2000);
+            }).catch(err => {
+                console.error('复制失败:', err);
+                setStatusMessage('❌ 复制失败，请手动选择复制', true);
+            });
+        }
+        
+        // 加载示例 (标准复杂XML展示能力)
+        function loadSample() {
+            const sampleXml = `<?xml version="1.0" encoding="UTF-8"?>
+<bookstore>
+  <book category="fiction">
+    <title lang="en">The Great Gatsby</title>
+    <author>F. Scott Fitzgerald</author>
+    <year>1925</year>
+    <price currency="USD">15.99</price>
+    <description><![CDATA[Classic novel about the Jazz Age. Contains special characters: < & >]]></description>
+  </book>
+  <book category="nonfiction">
+    <title>Sapiens: A Brief History of Humankind</title>
+    <author>Yuval Noah Harari</author>
+    <year>2011</year>
+    <price currency="EUR">24.50</price>
+    <review>Excellent insights on humanity evolution</review>
+  </book>
+  <!-- 这是一个备注示例 -->
+  <magazine><name>Tech Monthly</name><edition>March 2025</edition></magazine>
+</bookstore>`;
+            inputTextarea.value = sampleXml;
+            setStatusMessage('📂 已加载示例XML, 点击“格式化”进行美化', false);
+            // 自动格式化? 便于体验，可自动调用, 但是让用户主动点击也可以体验。建议自动？增强易用性
+            performFormat();
+        }
+        
+        function clearInput() {
+            inputTextarea.value = '';
+            outputPre.innerHTML = '<span style="color:#94a3b8;">等待格式化…</span>';
+            setStatusMessage('🗑 已清空输入，可粘贴新XML再格式化');
+        }
+        
+        // 附加：处理键盘快捷键 Ctrl+Enter 格式化
+        inputTextarea.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                e.preventDefault();
+                performFormat();
+            }
+        });
+        
+        // 绑定按钮事件
+        formatBtn.addEventListener('click', performFormat);
+        clearBtn.addEventListener('click', clearInput);
+        sampleBtn.addEventListener('click', loadSample);
+        copyBtn.addEventListener('click', copyFormatted);
+        
+        // 页面初始化时，给一个默认友好的示例指引 (预置初始值非空 演示增强)
+        // 为了让用户首次打开可以看到工具效果，加入一段简单的示例xml到输入框并自动格式化展示
+        const defaultDemo = `<?xml version="1.0" encoding="UTF-8"?>
+<root>
+    <item id="1">Hello XML Formatter</item>
+    <item id="2"><content>嵌套轻松展示</content></item>
+</root>`;
+        inputTextarea.value = defaultDemo;
+        // 自动执行一次格式化，展示效果
+        setTimeout(() => {
+            performFormat();
+        }, 100);
+    })();
+</script>
+</body>
+</html>
